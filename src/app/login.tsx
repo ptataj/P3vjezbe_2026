@@ -1,25 +1,27 @@
+import { Button, Card, Input, ScreenContainer } from '@/components/ui-primitives';
+import { ThemedText } from '@/components/themed-text';
 import { useAuth } from '@/context/authContext';
 import { AuthService } from '@/services/authService';
+import { spacing } from '@/theme/tokens';
 import { Link, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 export default function LoginScreen() {
   const router = useRouter();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-
+  const [errorMessage, setErrorMessage] = useState('');
   const { login } = useAuth();
 
   useEffect(() => {
     let active = true;
     AuthService.isAuthenticated()
-      .then((auth) => {
-        if (auth && active) router.replace('/(tabs)');
+      .then((authenticated) => {
+        if (authenticated && active) router.replace('/(tabs)');
       })
-      .catch(() => undefined);
+      .catch((error: unknown) => console.error('Unable to check authentication.', error));
     return () => {
       active = false;
     };
@@ -27,145 +29,124 @@ export default function LoginScreen() {
 
   const handleLogin = async () => {
     if (!username.trim() || !password.trim()) {
-      Alert.alert('Greška', 'Molimo unesite korisničko ime i lozinku');
+      setErrorMessage('Molimo unesite korisničko ime i lozinku.');
       return;
     }
 
+    setErrorMessage('');
     setLoading(true);
     try {
       await login(username, password);
       router.replace('/(tabs)');
-    } catch (error: any) {
-      Alert.alert('Greška', error.message || 'Pogrešno korisničko ime ili lozinka');
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error && error.message
+          ? error.message
+          : 'Pogrešno korisničko ime ili lozinka.'
+      );
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContainer}>
+    <ScreenContainer>
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <View style={styles.content}>
-          <Text style={styles.title}>Dobrodošli</Text>
-          <Text style={styles.subtitle}>Molimo prijavite se u sustav</Text>
+          <View style={styles.header}>
+            <ThemedText style={styles.brand}>P3 VJEŽBE</ThemedText>
+            <ThemedText type="title" style={styles.title}>
+              Dobrodošli
+            </ThemedText>
+            <ThemedText style={styles.subtitle}>Prijavite se za nastavak.</ThemedText>
+          </View>
 
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Korisničko ime</Text>
-            <TextInput
-              style={styles.input}
+          <Card style={styles.card}>
+            <Input
+              label="Korisničko ime"
               value={username}
               onChangeText={setUsername}
               placeholder="Unesite korisničko ime"
               autoCapitalize="none"
+              autoCorrect={false}
+              textContentType="username"
+              returnKeyType="next"
             />
-          </View>
-
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Lozinka</Text>
-            <TextInput
-              style={styles.input}
+            <Input
+              label="Lozinka"
               value={password}
               onChangeText={setPassword}
               placeholder="Unesite lozinku"
               secureTextEntry
+              textContentType="password"
+              returnKeyType="done"
+              onSubmitEditing={handleLogin}
             />
-          </View>
-
-          <TouchableOpacity
-            style={[styles.button, loading && styles.buttonDisabled]}
-            onPress={handleLogin}
-            disabled={loading}
-          >
-            <Text style={styles.buttonText}>
-              {loading ? 'Prijava...' : 'Prijavi se'}
-            </Text>
-          </TouchableOpacity>
-
-          <View style={styles.registrationLinkContainer}>
-            <Text style={styles.registrationPrompt}>Nemate korisnički račun?</Text>
-            <Link href="/registracija" asChild>
-              <TouchableOpacity disabled={loading}>
-                <Text style={styles.registrationLink}>Registrirajte se</Text>
-              </TouchableOpacity>
-            </Link>
-          </View>
+            {errorMessage ? (
+              <ThemedText accessibilityRole="alert" style={styles.error}>
+                {errorMessage}
+              </ThemedText>
+            ) : null}
+            <Button
+              label="Prijavi se"
+              loading={loading}
+              onPress={handleLogin}
+              style={styles.submitButton}
+            />
+            <View style={styles.registerPrompt}>
+              <ThemedText>Nemate korisnički račun?</ThemedText>
+              <Link href="/registracija" asChild>
+                <Button label="Registrirajte se" variant="ghost" />
+              </Link>
+            </View>
+          </Card>
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
-  scrollContainer: {
+  scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
+    padding: spacing.lg,
   },
   content: {
     width: '100%',
     maxWidth: 480,
     alignSelf: 'center',
-    padding: 20,
+    gap: spacing.xl,
+  },
+  header: {
+    gap: spacing.sm,
+  },
+  brand: {
+    fontSize: 13,
+    fontWeight: '700',
+    letterSpacing: 1.4,
   },
   title: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    marginBottom: 10,
+    fontSize: 38,
+    lineHeight: 46,
   },
   subtitle: {
     fontSize: 16,
-    textAlign: 'center',
-    color: '#666',
-    marginBottom: 40,
+    lineHeight: 24,
   },
-  inputContainer: {
-    marginBottom: 20,
+  card: {
+    gap: spacing.md,
   },
-  label: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginBottom: 5,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 16,
-  },
-  button: {
-    backgroundColor: '#007AFF',
-    padding: 15,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 20,
-  },
-  buttonDisabled: {
-    backgroundColor: '#ccc',
-  },
-  buttonText: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  registrationLinkContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 5,
-    marginTop: 24,
-  },
-  registrationPrompt: {
-    color: '#666',
+  error: {
     fontSize: 14,
+    lineHeight: 21,
   },
-  registrationLink: {
-    color: '#007AFF',
-    fontSize: 14,
-    fontWeight: '600',
+  submitButton: {
+    marginTop: spacing.sm,
+  },
+  registerPrompt: {
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.sm,
   },
 });

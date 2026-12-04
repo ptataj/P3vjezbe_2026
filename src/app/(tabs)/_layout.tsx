@@ -2,9 +2,12 @@ import { AuthService } from '@/services/authService';
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, Tabs } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ThemedText } from '@/components/themed-text';
+import { useTheme } from '@/hooks/use-theme';
 
 export default function TabLayout() {
+  const colors = useTheme();
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -24,8 +27,8 @@ export default function TabLayout() {
   if (isAuthenticated === null) {
     return (
       <View style={styles.container}>
-        <ActivityIndicator size="large" color="#007AFF" />
-        <Text style={styles.text}>Provjeravam autentifikaciju...</Text>
+        <ActivityIndicator size="large" color={colors.accentText} />
+        <ThemedText>Provjeravam autentifikaciju...</ThemedText>
       </View>
     );
   }
@@ -35,7 +38,21 @@ export default function TabLayout() {
   }
 
   return (
-    <Tabs screenOptions={{ headerShown: false }}>
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        sceneStyle: { backgroundColor: colors.canvas },
+        tabBarActiveTintColor: colors.accentText,
+        tabBarInactiveTintColor: colors.textSecondary,
+        tabBarStyle: {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+          minHeight: 58,
+          paddingTop: 6,
+        },
+        tabBarLabelStyle: { fontWeight: '600' },
+      }}
+    >
       <Tabs.Screen
         name="index"
         options={{
@@ -64,9 +81,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     gap: 12,
-  },
-  text: {
-    fontSize: 16,
-    color: '#666',
   },
 });

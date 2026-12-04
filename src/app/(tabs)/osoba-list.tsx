@@ -14,9 +14,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Button, Card, Skeleton } from '@/components/ui-primitives';
 import { WebBadge } from '@/components/web-badge';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { type ThemeTokens } from '@/theme/tokens';
 
 import { AnimatedFAB } from '@/components/animatedFAB';
 import osobeJson from '@/data/osobe.json';
@@ -30,6 +32,7 @@ export default function TabTwoScreen() {
     bottom: safeAreaInsets.bottom + BottomTabInset + Spacing.three,
   };
   const theme = useTheme();
+  const styles = createStyles(theme);
   const router = useRouter();
 
   const [osobe, setOsobe] = useState<Osoba[]>([]);
@@ -159,7 +162,7 @@ export default function TabTwoScreen() {
   });
 
   return (
-    <View style={[styles.mainContainer, { backgroundColor: theme.background }]}>
+    <View style={[styles.mainContainer, { backgroundColor: theme.canvas }]}>
       <ThemedView
         style={[
           styles.container,
@@ -183,6 +186,7 @@ export default function TabTwoScreen() {
               <TouchableOpacity
                 style={styles.restoreButton}
                 activeOpacity={0.8}
+                accessibilityRole="button"
                 onPress={Platform.OS === 'web' ? handleRestoreFromJSONWeb : handleRestoreFromJSONMemorija}
               >
                 <ThemedText style={styles.restoreButtonText}>Učitaj iz JSON</ThemedText>
@@ -193,6 +197,7 @@ export default function TabTwoScreen() {
               <TouchableOpacity
                 style={styles.restoreButton}
                 activeOpacity={0.8}
+                accessibilityRole="button"
                 onPress={onRefresh}
               >
                 <ThemedText style={styles.restoreButtonText}>Osvježi podatke</ThemedText>
@@ -206,9 +211,18 @@ export default function TabTwoScreen() {
           onChangeText={setSearch}
           placeholder="Pretraži ime ili prezime"
           returnKeyType="search"
-          style={styles.searchInput}
+          style={[
+            styles.searchInput,
+            { color: theme.text, backgroundColor: theme.input, borderColor: theme.border },
+          ]}
+          placeholderTextColor={theme.textSecondary}
+          accessibilityLabel="Pretraži osobe po imenu ili prezimenu"
         />
-        {listError ? <ThemedText style={styles.errorText}>{listError}</ThemedText> : null}
+        {listError && osobe.length > 0 ? (
+          <ThemedText accessibilityRole="alert" style={styles.errorText}>
+            {listError}
+          </ThemedText>
+        ) : null}
       </ThemedView>
 
       <FlatList
@@ -220,6 +234,9 @@ export default function TabTwoScreen() {
           return (
             <TouchableOpacity
               activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={`${osoba.ime} ${osoba.prezime}, šifra ${osoba.sifra}`}
+              accessibilityHint="Uredi osobu"
               style={styles.cardWrapper}
               onPress={() => {
                 router.push({
@@ -228,13 +245,9 @@ export default function TabTwoScreen() {
                 });
               }}
             >
-              <View
+              <Card
                 style={[
                   styles.card,
-                  {
-                    backgroundColor:
-                      theme.backgroundElement || 'rgba(150, 150, 150, 0.05)',
-                  },
                 ]}
               >
                 <View style={styles.avatar}>
@@ -251,6 +264,8 @@ export default function TabTwoScreen() {
                 <TouchableOpacity
                   style={styles.deleteButton}
                   activeOpacity={0.6}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Obriši osobu ${osoba.ime} ${osoba.prezime}`}
                   onPress={(event) => {
                     event.stopPropagation();
                     setSelectedOsobaForDelete(osoba);
@@ -258,7 +273,7 @@ export default function TabTwoScreen() {
                 >
                   <ThemedText style={styles.deleteIconText}>✕</ThemedText>
                 </TouchableOpacity>
-              </View>
+              </Card>
             </TouchableOpacity>
           );
         }}
@@ -276,7 +291,18 @@ export default function TabTwoScreen() {
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             {isLoading ? (
-              <ActivityIndicator size="small" color="#007AFF" />
+              <View style={styles.skeletonList}>
+                <Skeleton height={68} />
+                <Skeleton height={68} />
+                <Skeleton height={68} />
+              </View>
+            ) : listError ? (
+              <>
+                <ThemedText accessibilityRole="alert" style={styles.errorText}>
+                  {listError}
+                </ThemedText>
+                <Button label="Pokušaj ponovno" variant="secondary" onPress={onRefresh} />
+              </>
             ) : (
               <ThemedText style={styles.emptyText}>Nema pronađenih osoba.</ThemedText>
             )}
@@ -284,7 +310,7 @@ export default function TabTwoScreen() {
         }
         ListFooterComponent={
           <View style={styles.listFooter}>
-            {loadingMore ? <ActivityIndicator size="small" color="#007AFF" /> : null}
+            {loadingMore ? <ActivityIndicator size="small" color={theme.accentText} /> : null}
             {Platform.OS === 'web' ? <WebBadge /> : null}
           </View>
         }
@@ -308,8 +334,9 @@ export default function TabTwoScreen() {
           <View
             style={[
               styles.modalContent,
-              { backgroundColor: theme.backgroundElement || '#ffffff' },
+              { backgroundColor: theme.surface },
             ]}
+            accessibilityViewIsModal
           >
             <View style={styles.modalIconContainer}>
               <ThemedText style={styles.modalIcon}>⚠️</ThemedText>
@@ -329,6 +356,7 @@ export default function TabTwoScreen() {
               <TouchableOpacity
                 style={[styles.modalButton, styles.cancelButton]}
                 activeOpacity={0.7}
+                accessibilityRole="button"
                 onPress={() => setSelectedOsobaForDelete(null)}
               >
                 <ThemedText style={styles.cancelButtonText}>Odustani</ThemedText>
@@ -337,6 +365,8 @@ export default function TabTwoScreen() {
               <TouchableOpacity
                 style={[styles.modalButton, styles.confirmButton]}
                 activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Obriši odabranu osobu"
                 onPress={() => {
                   if (selectedOsobaForDelete) {
                     executeDelete(selectedOsobaForDelete.sifra);
@@ -353,7 +383,7 @@ export default function TabTwoScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: ThemeTokens) => StyleSheet.create({
   mainContainer: {
     flex: 1,
     position: 'relative',
@@ -395,7 +425,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   badgeContainer: {
-    backgroundColor: 'rgba(0, 122, 255, 0.1)',
+    backgroundColor: theme.surfaceMuted,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -403,10 +433,11 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#007AFF',
+    color: theme.accentText,
   },
   restoreButton: {
-    backgroundColor: '#34C759',
+    minHeight: 48,
+    backgroundColor: theme.success,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -414,14 +445,14 @@ const styles = StyleSheet.create({
   restoreButtonText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: theme.canvas,
   },
   cardWrapper: {
     alignSelf: 'stretch',
     width: '100%',
     marginBottom: Spacing.three,
     borderRadius: 16,
-    shadowColor: '#000',
+    shadowColor: theme.shadow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.05,
     shadowRadius: 10,
@@ -429,15 +460,16 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     width: '100%',
+    minHeight: 48,
     borderWidth: 1,
-    borderColor: 'rgba(150, 150, 150, 0.3)',
+    borderColor: theme.border,
     borderRadius: 12,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     marginBottom: Spacing.three,
   },
   errorText: {
-    color: '#FF3B30',
+    color: theme.danger,
     marginBottom: Spacing.three,
   },
   listFooter: {
@@ -450,19 +482,19 @@ const styles = StyleSheet.create({
     padding: Spacing.four,
     borderRadius: 16,
     borderWidth: Platform.OS === 'ios' ? 0 : 1,
-    borderColor: 'rgba(150, 150, 150, 0.12)',
+    borderColor: theme.border,
   },
   avatar: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: 'rgba(0, 122, 255, 0.12)',
+    backgroundColor: theme.surfaceMuted,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: Spacing.three,
   },
   avatarText: {
-    color: '#007AFF',
+    color: theme.accentText,
     fontWeight: '700',
     fontSize: 16,
   },
@@ -481,42 +513,48 @@ const styles = StyleSheet.create({
   },
   subText: {
     fontSize: 12,
-    opacity: 0.5,
+    color: theme.textSecondary,
     marginTop: 2,
   },
   deleteButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255, 59, 48, 0.1)',
+    minWidth: 48,
+    minHeight: 48,
+    borderRadius: 24,
+    backgroundColor: theme.dangerSurface,
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: Spacing.two,
   },
   deleteIconText: {
-    color: '#FF3B30',
+    color: theme.danger,
     fontSize: 14,
     fontWeight: 'bold',
   },
   emptyContainer: {
     paddingVertical: Spacing.six,
+    paddingHorizontal: Spacing.four,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: Spacing.three,
+  },
+  skeletonList: {
+    width: '100%',
+    gap: Spacing.three,
   },
   emptyText: {
     fontSize: 14,
-    opacity: 0.5,
+    color: theme.textSecondary,
   },
   fab: {
     position: 'absolute',
     right: 20,
-    backgroundColor: '#007AFF',
+    backgroundColor: theme.accent,
     width: 56,
     height: 56,
     borderRadius: 28,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#007AFF',
+    shadowColor: theme.accent,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.35,
     shadowRadius: 8,
@@ -524,7 +562,7 @@ const styles = StyleSheet.create({
     zIndex: 100,
   },
   fabIcon: {
-    color: '#FFFFFF',
+    color: theme.onAccent,
     fontSize: 28,
     fontWeight: '300',
     marginTop: -2,
@@ -532,7 +570,7 @@ const styles = StyleSheet.create({
   /* Modal stilovi */
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    backgroundColor: theme.overlay,
     justifyContent: 'center',
     alignItems: 'center',
     padding: Spacing.four,
@@ -543,7 +581,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: Spacing.five,
     alignItems: 'center',
-    shadowColor: '#000',
+    shadowColor: theme.shadow,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.2,
     shadowRadius: 20,
@@ -553,7 +591,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: 'rgba(255, 149, 0, 0.15)',
+    backgroundColor: theme.warningSurface,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: Spacing.three,
@@ -569,7 +607,7 @@ const styles = StyleSheet.create({
   modalMessage: {
     fontSize: 14,
     textAlign: 'center',
-    opacity: 0.7,
+    color: theme.textSecondary,
     lineHeight: 20,
     marginBottom: Spacing.five,
   },
@@ -580,23 +618,24 @@ const styles = StyleSheet.create({
   },
   modalButton: {
     flex: 1,
+    minHeight: 48,
     paddingVertical: 12,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
   cancelButton: {
-    backgroundColor: 'rgba(150, 150, 150, 0.15)',
+    backgroundColor: theme.surfaceMuted,
   },
   cancelButtonText: {
     fontWeight: '600',
     fontSize: 14,
   },
   confirmButton: {
-    backgroundColor: '#FF3B30',
+    backgroundColor: theme.danger,
   },
   confirmButtonText: {
-    color: '#FFFFFF',
+    color: theme.canvas,
     fontWeight: '600',
     fontSize: 14,
   },
