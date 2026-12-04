@@ -14,9 +14,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Card } from '@/components/ui-primitives';
 import { WebBadge } from '@/components/web-badge';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { type ThemeTokens } from '@/theme/tokens';
 import { osobaFacade } from '@/services/osobaFacade';
 
 export default function TabThreeScreen() {
@@ -26,6 +28,7 @@ export default function TabThreeScreen() {
     bottom: safeAreaInsets.bottom + BottomTabInset + Spacing.three,
   };
   const theme = useTheme();
+  const styles = createStyles(theme);
   const router = useRouter();
 
   const [ime, setIme] = useState('');
@@ -116,7 +119,7 @@ export default function TabThreeScreen() {
 
   return (
     <ScrollView
-      style={[styles.scrollView, { backgroundColor: theme.background }]}
+      style={[styles.scrollView, { backgroundColor: theme.canvas }]}
       contentInset={insets}
       contentContainerStyle={[styles.contentContainer, contentPlatformStyle]}
       keyboardShouldPersistTaps="handled"
@@ -130,7 +133,7 @@ export default function TabThreeScreen() {
         </ThemedView>
 
         {/* Obrazac */}
-        <ThemedView style={styles.formCard}>
+        <Card style={styles.formCard}>
           {/* Ime i Prezime jedno pored drugog */}
           <View style={styles.rowGroup}>
             {/* Unos za Ime */}
@@ -147,7 +150,8 @@ export default function TabThreeScreen() {
                   style={[styles.input, { color: theme.text }]}
                   placeholder="Ime"
                   ref={imeInputRef}
-                  placeholderTextColor="#999"
+                  placeholderTextColor={theme.textSecondary}
+                  accessibilityLabel="Ime"
                   value={ime}
                   onChangeText={setIme}
                   onFocus={() => setFocusedInput('ime')}
@@ -171,7 +175,8 @@ export default function TabThreeScreen() {
                 <TextInput
                   style={[styles.input, { color: theme.text }]}
                   placeholder="Prezime"
-                  placeholderTextColor="#999"
+                  placeholderTextColor={theme.textSecondary}
+                  accessibilityLabel="Prezime"
                   value={prezime}
                   ref={prezimeInputRef}
                   onChangeText={setPrezime}
@@ -198,7 +203,8 @@ export default function TabThreeScreen() {
               <TextInput
                 style={[styles.input, styles.textArea, { color: theme.text }]}
                 placeholder="Unesite kratak opis osobe..."
-                placeholderTextColor="#999"
+                placeholderTextColor={theme.textSecondary}
+                accessibilityLabel="Kratki opis"
                 value={kratkiOpis}
                 ref={kratkiOpisInputRef}
                 onChangeText={setKratkiOpis}
@@ -223,6 +229,8 @@ export default function TabThreeScreen() {
           <View style={styles.buttonContainer}>
             <TouchableOpacity
               style={styles.backButton}
+              accessibilityRole="button"
+              accessibilityLabel="Natrag na popis osoba"
               onPress={() => router.replace('/osoba-list')}
               activeOpacity={0.7}
             >
@@ -231,18 +239,20 @@ export default function TabThreeScreen() {
 
             <TouchableOpacity
               style={[styles.addButton, isLoading && styles.addButtonDisabled]}
+              accessibilityRole="button"
+              accessibilityLabel={isLoading ? 'Dodavanje osobe u tijeku' : 'Dodaj osobu'}
               onPress={handleAddPerson}
               disabled={isLoading}
               activeOpacity={0.85}
             >
               {isLoading ? (
-                <ActivityIndicator color="#FFFFFF" size="small" />
+                <ActivityIndicator color={theme.onAccent} size="small" />
               ) : (
                 <ThemedText style={styles.buttonText}>Dodaj osobu</ThemedText>
               )}
             </TouchableOpacity>
           </View>
-        </ThemedView>
+        </Card>
 
         {Platform.OS === 'web' && <WebBadge />}
       </ThemedView>
@@ -250,7 +260,7 @@ export default function TabThreeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: ThemeTokens) => StyleSheet.create({
   scrollView: {
     flex: 1,
   },
@@ -279,7 +289,7 @@ const styles = StyleSheet.create({
   },
   subtitleText: {
     fontSize: 14,
-    color: '#8E8E93',
+    color: theme.textSecondary,
     marginTop: 4,
     textAlign: 'center',
   },
@@ -287,20 +297,19 @@ const styles = StyleSheet.create({
     padding: Spacing.four,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(150, 150, 150, 0.15)',
+    borderColor: theme.border,
     gap: Spacing.four,
     elevation: 3,
-    shadowColor: '#000',
+    shadowColor: theme.shadow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.05,
     shadowRadius: 12,
   },
   rowGroup: {
-    flexDirection: 'row',
+    flexDirection: 'column',
     gap: Spacing.two,
   },
   inputGroupFlex: {
-    flex: 1,
     gap: Spacing.one,
   },
   inputGroup: {
@@ -309,25 +318,27 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#666',
+    color: theme.textSecondary,
     marginLeft: 2,
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: 52,
     borderWidth: 1.5,
-    borderColor: 'rgba(150, 150, 150, 0.2)',
+    borderColor: theme.border,
     borderRadius: 12,
     paddingHorizontal: Spacing.three,
     paddingVertical: Platform.OS === 'ios' ? Spacing.three : Spacing.one,
-    backgroundColor: 'rgba(150, 150, 150, 0.03)',
+    backgroundColor: theme.input,
   },
   textAreaWrapper: {
     alignItems: 'flex-start',
+    minHeight: 96,
     paddingVertical: Spacing.two,
   },
   inputWrapperFocused: {
-    borderColor: '#007AFF',
+    borderColor: theme.focus,
     backgroundColor: 'transparent',
   },
   inputFieldIcon: {
@@ -360,35 +371,35 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: 'transparent',
     borderWidth: 1.5,
-    borderColor: 'rgba(150, 150, 150, 0.3)',
+    borderColor: theme.border,
     paddingVertical: Spacing.three,
     borderRadius: 12,
     alignItems: 'center',
   },
   backButtonText: {
-    color: '#666',
+    color: theme.textSecondary,
     fontSize: 15,
     fontWeight: '600',
   },
   addButton: {
     flex: 1.2,
-    backgroundColor: '#007AFF',
+    backgroundColor: theme.accent,
     paddingVertical: Spacing.three,
     borderRadius: 12,
     alignItems: 'center',
     elevation: 4,
-    shadowColor: '#007AFF',
+    shadowColor: theme.accent,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
   },
   buttonText: {
-    color: '#FFFFFF',
+    color: theme.onAccent,
     fontSize: 15,
     fontWeight: '700',
   },
   addButtonDisabled: {
-    backgroundColor: '#A0A0A0',
+    backgroundColor: theme.disabled,
     shadowOpacity: 0,
     elevation: 0,
   },
@@ -397,14 +408,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: Spacing.three,
     borderRadius: 10,
-    backgroundColor: 'rgba(255, 59, 48, 0.1)',
+    backgroundColor: theme.dangerSurface,
     gap: Spacing.two,
   },
   messageIcon: {
     fontSize: 16,
   },
   messageText: {
-    color: '#FF3B30',
+    color: theme.danger,
     fontSize: 14,
     fontWeight: '500',
     flex: 1,

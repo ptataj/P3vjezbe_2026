@@ -1,5 +1,4 @@
-import { Image } from 'expo-image';
-import { StyleSheet, useColorScheme } from 'react-native';
+import { StyleSheet } from 'react-native';
 import packageJson from '../../package.json';
 
 import { ThemedText } from './themed-text';

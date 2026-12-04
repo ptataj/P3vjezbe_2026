@@ -7,7 +7,7 @@ import {
   TabTrigger,
   TabTriggerSlotProps,
 } from 'expo-router/ui';
-import { Pressable, StyleSheet, useColorScheme, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from './themed-text';
 import { ThemedView } from './themed-view';
@@ -32,15 +32,20 @@ export default function AppTabs() {
   );
 }
 
-// Zamijenjen ElementRef s ComponentRef
 export const TabButton = forwardRef<
   React.ComponentRef<typeof Pressable>,
   TabTriggerSlotProps
 >(({ children, isFocused, ...props }, ref) => {
   return (
-    <Pressable ref={ref} {...props} style={({ pressed }) => pressed && styles.pressed}>
+    <Pressable
+      ref={ref}
+      {...props}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: isFocused }}
+      style={({ pressed }) => [styles.tabButton, pressed && styles.pressed]}
+    >
       <ThemedView
-        type={isFocused ? 'backgroundSelected' : 'backgroundElement'}
+        type={isFocused ? 'surfaceMuted' : 'surface'}
         style={styles.tabButtonView}>
         <ThemedText type="small" themeColor={isFocused ? 'text' : 'textSecondary'}>
           {children}
@@ -49,18 +54,17 @@ export const TabButton = forwardRef<
     </Pressable>
   );
 });
+TabButton.displayName = 'TabButton';
 
 export const CustomTabList = forwardRef<
   React.ComponentRef<typeof View>,
   TabListProps
 >((props, ref) => {
-  const scheme = useColorScheme();
-
   return (
     <View ref={ref} {...props} style={styles.tabListContainer}>
-      <ThemedView type="backgroundElement" style={styles.innerContainer}>
+      <ThemedView type="surface" style={styles.innerContainer}>
         <ThemedText type="smallBold" style={styles.brandText}>
-          P3 vježbe 
+          P3 vježbe
         </ThemedText>
 
         {props.children}
@@ -68,6 +72,7 @@ export const CustomTabList = forwardRef<
     </View>
   );
 });
+CustomTabList.displayName = 'CustomTabList';
 
 const styles = StyleSheet.create({
   tabListContainer: {
@@ -93,6 +98,10 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.7,
+  },
+  tabButton: {
+    minHeight: 48,
+    justifyContent: 'center',
   },
   tabButtonView: {
     paddingVertical: Spacing.one,
